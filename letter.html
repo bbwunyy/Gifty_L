@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>~/xmas/encrypted_letter.sh</title>
+
+  <!-- Preview card -->
+  <meta property="og:title" content="Encrypted Message - Xmas" />
+  <meta property="og:description" content="Someone left you a suspiciously tryhard executable for Christmas. Click at your own risk, m8." />
+  <meta property="og:type" content="website" />
+
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+        body {
+      background:
+        /* Cuadrícula sutil estilo HUD/tech */
+        linear-gradient(rgba(63, 185, 80, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(63, 185, 80, 0.04) 1px, transparent 1px),
+        /* Resplandores navideños */
+        radial-gradient(circle at 15% 20%, rgba(185, 28, 28, 0.22), transparent 40%),
+        radial-gradient(circle at 85% 25%, rgba(21, 128, 61, 0.22), transparent 42%),
+        radial-gradient(circle at 50% 90%, rgba(217, 119, 6, 0.12), transparent 45%),
+        #0b0f14;
+      background-size: 32px 32px, 32px 32px, 100% 100%, 100% 100%, 100% 100%;
+      color: #e6edf3;
+      font-family: "Courier New", Courier, monospace;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 50px 20px 40px;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    .secret-flake {
+      color: #e6edf3;
+      text-decoration: none;
+      cursor: pointer;
+      display: inline-block;
+      font-size: 1.8rem;   /* Ajustable (ej. 1.6rem o 1.8rem) */
+      line-height: 1;
+      transition: transform 0.3s ease, color 0.3s ease, text-shadow 0.3s ease;
+    }
+
+
+    .secret-flake:hover {
+      color: #3fb950;
+      transform: rotate(90deg) scale(1.25);
+      text-shadow: 0 0 8px rgba(63, 185, 80, 0.8);
+    }
+
+    .flake.tech {
+      color: #3fb950;
+      text-shadow: 0 0 6px rgba(63, 185, 80, 0.45);
+      font-weight: bold;
+    }
+
+    /* Christmas lights along the top */
+    .lights {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 28px;
+      display: flex;
+      justify-content: space-around;
+      align-items: flex-start;
+      pointer-events: none;
+      z-index: 2;
+      border-top: 2px solid #2d333b;
+    }
+
+    .bulb {
+      width: 10px;
+      height: 14px;
+      border-radius: 50% 50% 55% 55%;
+      margin-top: 2px;
+      animation: twinkle 2s infinite alternate ease-in-out;
+    }
+
+    .bulb.red {
+      background-color: #ff4d4f;
+      box-shadow: 0 2px 12px 2px rgba(255, 77, 79, 0.75);
+      animation-delay: 0s;
+    }
+
+    .bulb.green {
+      background-color: #3fb950;
+      box-shadow: 0 2px 12px 2px rgba(63, 185, 80, 0.75);
+      animation-delay: 0.5s;
+    }
+
+    .bulb.gold {
+      background-color: #e3b341;
+      box-shadow: 0 2px 12px 2px rgba(227, 179, 65, 0.75);
+      animation-delay: 1s;
+    }
+
+    .bulb.blue {
+      background-color: #58a6ff;
+      box-shadow: 0 2px 12px 2px rgba(88, 166, 255, 0.75);
+      animation-delay: 1.5s;
+    }
+
+    @keyframes twinkle {
+      0% { opacity: 0.45; transform: scale(0.95); }
+      100% { opacity: 1; transform: scale(1.08); }
+    }
+
+    /* Snow background */
+    #snow {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .flake {
+      position: absolute;
+      top: -20px;
+      color: #e6edf3;
+      opacity: 0.7;
+      user-select: none;
+      text-shadow: 0 0 6px rgba(255, 255, 255, 0.35);
+      animation: fall linear infinite;
+    }
+
+    @keyframes fall {
+      to {
+        transform: translateY(106vh) rotate(360deg);
+      }
+    }
+
+    /* Terminal window */
+    .terminal {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 650px;
+      background-color: rgba(22, 27, 34, 0.94);
+      backdrop-filter: blur(4px);
+      border: 1px solid #30363d;
+      border-radius: 10px;
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.65), 0 0 25px rgba(63, 185, 80, 0.08);
+      overflow: hidden;
+    }
+
+    .terminal-header {
+      background-color: #21262d;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid #30363d;
+    }
+
+    .dots {
+      display: flex;
+      gap: 8px;
+    }
+
+    .dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+    }
+
+    .dot.red { background-color: #ff5f56; }
+    .dot.yellow { background-color: #ffbd2e; }
+    .dot.green { background-color: #27c93f; }
+
+    .title {
+      font-size: 0.85rem;
+      color: #8b949e;
+    }
+
+    .terminal-body {
+      padding: 24px;
+      line-height: 1.7;
+      font-size: 0.98rem;
+    }
+
+    .prompt {
+      color: #3fb950;
+      font-weight: bold;
+    }
+
+    .comment {
+      color: #8b949e;
+    }
+
+    .accent {
+      color: #f85149;
+    }
+
+    .gold {
+      color: #3fb950; /* Terminal green */
+    }
+
+    .nota-baja {
+      color: #6e7681;
+      font-size: 0.85em;
+      font-style: italic;
+    }
+
+    .btn {
+      margin-top: 20px;
+      display: inline-block;
+      background-color: #238636;
+      color: #ffffff;
+      border: 1px solid #2ea043;
+      padding: 10px 20px;
+      font-family: inherit;
+      font-size: 0.95rem;
+      font-weight: bold;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background-color 0.2s ease, transform 0.1s ease;
+    }
+
+    .btn:hover {
+      background-color: #2ea043;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    #letter-output {
+      margin-top: 20px;
+      padding-top: 16px;
+      border-top: 1px dashed #30363d;
+      white-space: pre-wrap;
+      min-height: 120px;
+    }
+
+    .cursor {
+      display: inline-block;
+      width: 9px;
+      height: 1.1em;
+      background-color: #3fb950;
+      vertical-align: text-bottom;
+      animation: blink 0.8s step-end infinite;
+    }
+
+    @keyframes blink {
+      50% { opacity: 0; }
+    }
+
+    .footer-sign {
+      margin-top: 20px;
+      color: #e3b341;
+      font-size: 0.9rem;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <!-- Christmas lights -->
+  <div class="lights" id="lights"></div>
+
+  <!-- Snow -->
+  <div id="snow"></div>
+
+  <main class="terminal">
+    <header class="terminal-header">
+      <div class="dots">
+        <span class="dot red"></span>
+        <span class="dot yellow"></span>
+        <span class="dot green"></span>
+      </div>
+      <span class="title">user@localhost: ~/gifts/xmas</span>
+      <a href="https://www.youtube.com/watch?v=PoUsL7qlTp0" target="_blank" rel="noopener noreferrer" class="secret-flake" title="totally not a rickroll">❄</a>
+    </header>
+
+    <section class="terminal-body">
+      <p class="comment">[SYSTEM]: YGM (U got mail, bruv)</p>
+      <p class="comment">[SYSTEM]: FILE_FOUND; xmas_letter.txt</p>
+      <p><span class="prompt">></span> From: <span class="gold">[ ... ] Jk, it's UR fav, Liam!!</span></p>
+      <p><span class="prompt">></span> Subject: <span class="accent">The BEST msg u'll read all day, innit.</span></p>
+      <p class="comment">[SYSTEM]: Click the button below to decrypt & dump the payload.</p>
+      <p class="comment">[SYSTEM]: C'mon, it's literally right there.</p>
+      <p class="comment">[SYSTEM]: Is not rocket science, get real, LOOOL.</p>
+      <p class="comment">[SYSTEM]: Made it proper bright & green so u don't miss it, m8.</p>
+
+      <button id="open-btn" class="btn">▶ Execute Letter</button>
+
+      <div id="letter-output"></div>
+      <div id="signature" class="footer-sign">
+        [Process finished w/ exit code 0: Merry Xmas 🎄]
+      </div>
+    </section>
+  </main>
+
+  <script>
+    // ==============
+    // Custom Letter
+    // ==============
+    const mensajeCarta = `Hello World. [SCNR. If u don't laugh, SOHF tbh...]
+
+GZ m8, u managed 2 click a random link w/o getting a trojan [O RLY??? Trusting sketchy URLs on the web? Could've doxxed u so hard, u absolute newb].
+
+OMGWTFBBQ, IDK how I got roped into coding a whole Xmas card in Dec cuz snail mail is "2 mainstream" & I felt like being a tryhard. Oh well, a tiny HTML ain't gonna brick my rig, YK?
+
+Anyway, w/o getting 2 cringe: cheers 4 keeping me as ur fav, IK I'm proper peak & fully deserved.
+
+FYI, I clearly should've won "Most ATTRACTIVE on the Island" in the poll I RIGGED—er, made—but I get it, PPL just can't handle my aura. OTOH, if u didn't vote 4 me, URS. Knew I should've bought bots, SMH.
+
+<span class="nota-baja">/srs tho, IYDMMA, did u bump ur head or sum? Asking 4 a MSG from me... u tryna take the piss & turn me into a meme sticker 4 the GC? FWIW, I refuse 2 become a viral meme, bruv.</span>
+
+FTR, ta 4 carrying this year w/ me & not issuing a /permaban yet. Legit one of the only og admins I rate, cuz my personal admin is a massive troll, ngl.
+
+AAF, hydrate, eat proper grub, don't speedrun burning out before Jan, & GGWP 4 surviving 2026.
+
+Put some respect on this, didn't rip it off a 5-min YT tutorial. ATEOTD I'll admit the backend spaghetti is a hot mess—a senior dev would call me a total NOOB—but DILLIGAF? Nah.
+
+Basically, the IRL devs need 2 nerf this year ASAP cuz the meta was wildly unbalanced. FFS, guess we keep grinding XP & pray next patch buffs our RNG in this cursed MMORPG.
+
+Did all this only cuz a normal card is low-key 2 low effort & I wanted 2 flex my basic dev skills. Def not a lurker, innit.
+
+Still rate u tho (subject 2 TOS, zero warranty, YMMV). GLHF 4 2027.
+
+Have a belter of a Xmas, don't grind over the hols, go touch grass if it ain't pouring down, & have a proper Happy New Year. TTFN, l8r skater.
+
+<span class="nota-baja">PS: Peep the white snowflake up top, m8, u c4n't miss it. Bloke's paler than Matthew, & bro is basically a human flashbang-level white light-mode UI, SMH.</span>
+
+
+— Liam Lennox 👾`;
+
+    const openBtn = document.getElementById("open-btn");
+    const output = document.getElementById("letter-output");
+    const signature = document.getElementById("signature");
+
+    let index = 0;
+    let buffer = "";
+    let escribiendo = false;
+
+    function seguirScroll() {
+      window.scrollTo({
+        top: document.documentElement.scrollHeight,
+        behavior: "auto"
+      });
+    }
+
+    function escribirTexto() {
+      if (index < mensajeCarta.length) {
+        if (mensajeCarta.charAt(index) === "<") {
+          const cierre = mensajeCarta.indexOf(">", index);
+          if (cierre !== -1) {
+            buffer += mensajeCarta.slice(index, cierre + 1);
+            output.innerHTML = buffer;
+            index = cierre + 1;
+            setTimeout(escribirTexto, 0);
+            return;
+          }
+        }
+
+        const char = mensajeCarta.charAt(index);
+        buffer += char;
+        output.innerHTML = buffer;
+        index++;
+
+        if (char === "\n" || index % 5 === 0) {
+          seguirScroll();
+        }
+
+        setTimeout(escribirTexto, char === "\n" ? 160 : 28);
+      } else {
+        const cursor = document.createElement("span");
+        cursor.className = "cursor";
+        output.appendChild(cursor);
+        signature.style.display = "block";
+        seguirScroll();
+      }
+    }
+
+    openBtn.addEventListener("click", () => {
+      if (escribiendo) return;
+      escribiendo = true;
+      openBtn.style.display = "none";
+      buffer = "";
+      index = 0;
+      output.innerHTML = "";
+      escribirTexto();
+    });
+
+    // Christmas lights generator
+    const lightsContainer = document.getElementById("lights");
+    const colors = ["red", "green", "gold", "blue"];
+    const totalBulbs = Math.max(12, Math.floor(window.innerWidth / 55));
+
+    for (let i = 0; i < totalBulbs; i++) {
+      const bulb = document.createElement("span");
+      bulb.className = `bulb ${colors[i % colors.length]}`;
+      lightsContainer.appendChild(bulb);
+    }
+
+        // Snow + Tech/Gaming generator
+    const snowContainer = document.getElementById("snow");
+    const snowChars = ["❄", "❅", "*", "·"];
+    const techChars = ["0", "1", "</>", "{}", "👾", "🎮", "⌘"];
+    const totalFlakes = 50;
+
+    for (let i = 0; i < totalFlakes; i++) {
+      const flake = document.createElement("span");
+      const isTech = Math.random() > 0.65; // ~35% tech/gaming, 65% nieve
+
+      flake.className = isTech ? "flake tech" : "flake";
+      flake.textContent = isTech
+        ? techChars[Math.floor(Math.random() * techChars.length)]
+        : snowChars[Math.floor(Math.random() * snowChars.length)];
+
+      flake.style.left = Math.random() * 100 + "vw";
+      flake.style.fontSize = Math.random() * 10 + 10 + "px";
+      flake.style.opacity = isTech ? Math.random() * 0.25 + 0.15 : Math.random() * 0.5 + 0.3;
+      flake.style.animationDuration = Math.random() * 7 + 7 + "s";
+      flake.style.animationDelay = Math.random() * 6 + "s";
+      snowContainer.appendChild(flake);
+    }
+
+  </script>
+</body>
+</html>
